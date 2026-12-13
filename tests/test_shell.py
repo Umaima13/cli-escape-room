@@ -29,14 +29,14 @@ class ShellTests(unittest.TestCase):
         self.assertIn("is not recognized", self.run_cmd("ls"))
 
     def test_windows_commands_case_insensitive(self):
-        self.assertIn("clue.txt", self.run_cmd("DIR"))
+        self.assertIn("notes.txt", self.run_cmd("DIR"))
 
     def test_guard_blocks_escape(self):
         self.assertIn("Access denied", self.run_cmd("cd .."))
         self.assertIn("Access denied", self.run_cmd("type C:\\Windows\\win.ini"))
 
     def test_keys_are_random_and_in_files(self):
-        out = self.run_cmd("type clue.txt")
+        out = self.run_cmd("type Documents\\Private\\vault.txt")
         self.assertIn(self.state.keys[0], out)
 
     def test_wrong_key_does_not_unlock(self):
@@ -56,27 +56,28 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.state.hints_used, 3)
 
     def test_reset_restores_deleted_file(self):
-        (self.sh.ctx.jail / "clue.txt").unlink()
+        (self.sh.ctx.jail / "Documents" / "Private" / "vault.txt").unlink()
         self.run_cmd("reset")
-        self.assertIn(self.state.keys[0], self.run_cmd("type clue.txt"))
+        self.assertIn(self.state.keys[0], self.run_cmd("type Documents\\Private\\vault.txt"))
 
     # ---------- stages ----------
     def test_stage_advances_and_hints_restart(self):
         self.run_cmd("hint")                       # 1 hint used in stage 1
-        out = self.run_cmd("dir")                  # completes stage 1
-        self.assertIn("Stage 1/2 complete", out)
-        self.assertIn("Mission: Read the clue file", out)
+        out = self.run_cmd("cd logs")              # completes stage 1
+        self.assertIn("Stage 1/3 complete", out)
+        self.assertIn("Mission: The logs are full of noise", out)
         self.assertEqual(self.state.stage_index, 1)
         self.assertEqual(self.state.hints_this_stage, 0)
         self.assertIn("Hint 1/3", self.run_cmd("hint"))     # counter restarted
         self.assertEqual(self.state.hints_used, 2)         # total keeps counting
 
     def test_last_stage_completes_when_key_is_shown(self):
-        self.run_cmd("dir")
-        out = self.run_cmd("type clue.txt")
-        self.assertIn("Stage 2/2 complete", out)
+        self.run_cmd("cd logs")
+        self.run_cmd('findstr "CLUE:" *.log')
+        out = self.run_cmd("type ..\\Documents\\Private\\vault.txt")
+        self.assertIn("Stage 3/3 complete", out)
         self.assertTrue(self.state.all_stages_done)
-        self.assertNotIn("complete", self.run_cmd("type clue.txt"))   # no repeat
+        self.assertNotIn("complete", self.run_cmd("type ..\\Documents\\Private\\vault.txt"))   # no repeat
 
     def test_wrong_command_does_not_advance(self):
         self.run_cmd("ls")
@@ -85,22 +86,23 @@ class ShellTests(unittest.TestCase):
 
     def test_placeholder_command_is_not_progress(self):
         self.run_cmd(f"unlock {self.state.keys[0]}")       # now Linux level
-        out = self.run_cmd("ls")
+        self.run_cmd(f"unlock {self.state.keys[1]}")       # now macOS level (still a placeholder)
+        out = self.run_cmd("plutil -p x.plist")
         self.assertIn("TODO", out)
         self.assertFalse(self.state.all_stages_done)
 
     def test_stage_resets_on_next_level(self):
-        self.run_cmd("dir")
+        self.run_cmd("cd logs")
         self.run_cmd(f"unlock {self.state.keys[0]}")
         self.assertEqual(self.state.stage_index, 0)
         self.assertFalse(self.state.all_stages_done)
 
     def test_status_and_help(self):
-        self.assertIn("Stage 1/2", self.run_cmd("status"))
+        self.assertIn("Stage 1/3", self.run_cmd("status"))
         self.assertIn("dir", self.run_cmd("help"))
 
     def test_reset_keeps_stage_progress(self):
-        self.run_cmd("dir")
+        self.run_cmd("cd logs")
         self.run_cmd("reset")
         self.assertEqual(self.state.stage_index, 1)
 
