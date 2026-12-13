@@ -1,7 +1,7 @@
 """Level 1: Windows.  Owner: Kazim
 Placeholder content - add decoy logs, more stages, etc.
 """
-from levels.base import LevelConfig
+from levels.base import LevelConfig, Stage, ran, shows_key
 from commands.windows_cmds import COMMANDS
 
 
@@ -19,6 +19,9 @@ LEVEL = LevelConfig(
     error_fmt=("'{cmd}' is not recognized as an internal or external command,\n"
                "operable program or batch file."),
     commands=COMMANDS,
-    missions=["Find the secret key on this Windows machine, then type: unlock <key>"],
+    stages=[
+        Stage("Look around: list the files in your folder.", ran("dir")),
+        Stage("Read the clue file to find the secret key, then type: unlock <key>", shows_key()),
+    ],
     build=build,
 )

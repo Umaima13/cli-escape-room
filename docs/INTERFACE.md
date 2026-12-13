@@ -17,7 +17,14 @@ Export `LEVEL` (a `LevelConfig`, see `levels/base.py`) and `build(root, key)`.
 - The same `build(root, key)` is run again by `reset`, so it must recreate everything.
 - `build` may RETURN a list of real Paths that start locked (permission puzzle); the shell stores them in `state.locked_files`. Commands check `ctx.is_locked(path)`.
 - Debrief text lives in `hints.py` (`DEBRIEFS`), not in the level file.
-- Add more stages by extending `missions` and `hints.HINTS[level][stage]` (3 hints each).
+- A level is a list of **stages**: `stages=[Stage(mission, done), ...]` (see `levels/base.py`).
+  `done(event)` returns True when the player finished that stage. Ready-made conditions:
+  `ran("dir")`, `ran_with("ls", "-la")`, `cwd_is("Preferences")`, `shows_key()`, or write your own
+  function taking an `Event` (`event.name`, `event.args`, `event.output`, `event.ctx`).
+- Stages only count after a command SUCCEEDS. Wrong-OS commands, `Access denied` and TODO placeholders never advance a stage.
+- The last stage should be `shows_key()` (the player has seen the key); `unlock <key>` works at any time.
+- Every stage needs exactly 3 hints in `hints.HINTS[level_number][stage_index]`. `tests/test_levels.py` checks this.
+- `reset` restores files only; stage progress and hints used are kept.
 
 ## 3. Context (`ctx`)
 `ctx.resolve(path)`, `ctx.cwd`, `ctx.jail`, `ctx.display_cwd()`, `ctx.state`, `ctx.level`.

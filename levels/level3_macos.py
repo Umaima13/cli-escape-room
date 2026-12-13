@@ -1,7 +1,7 @@
 """Level 3: macOS.  Owner: Qas
 Placeholder content - make the plist look like real XML.
 """
-from levels.base import LevelConfig
+from levels.base import LevelConfig, Stage, shows_key
 from commands.unix_cmds import COMMANDS as UNIX
 from commands.macos_cmds import COMMANDS as MAC
 
@@ -21,6 +21,8 @@ LEVEL = LevelConfig(
     prompt_fmt="player@mac {cwd} % ", vhome="/Users/player", home="Users/player", windows=False,
     error_fmt="zsh: command not found: {cmd}",
     commands={**UNIX, **MAC},
-    missions=["Find the key stored in an app's plist file, then type: unlock <key>"],
+    stages=[
+        Stage("Find the key stored in an app's plist file, then type: unlock <key>", shows_key()),
+    ],
     build=build,
 )

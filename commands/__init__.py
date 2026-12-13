@@ -8,8 +8,13 @@ Each commands file exports a COMMANDS dict: {"dir": cmd_dir, ...}
 """
 
 
+class NotImplementedCommand(Exception):
+    """Raised by placeholders. The shell prints the message and does NOT count it
+    as progress (no stage advance)."""
+
+
 def todo(owner, name):
     """Placeholder so the game runs before a command is written."""
     def _stub(ctx, args):
-        return f"[TODO {owner}] '{name}' is not implemented yet."
+        raise NotImplementedCommand(f"[TODO {owner}] '{name}' is not implemented yet.")
     return _stub
