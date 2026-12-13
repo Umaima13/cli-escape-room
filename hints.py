@@ -2,9 +2,12 @@
 HINTS[level_number][stage_index] = (nudge, command name, exact syntax)
 """
 HINTS = {
-    1: [("Look at what is inside your current folder.",
-         "The command dir lists files, and type shows a file's content.",
-         "Type: dir   then: type clue.txt")],
+    1: [("You cannot use what you cannot see. Look at what is in this folder.",
+         "The command dir lists files and folders.",
+         "Type: dir"),
+        ("One of the files looks like a clue. Read its content.",
+         "The command type shows what is inside a file.",
+         "Type: type clue.txt")],
     2: [("Some files do not show up in a normal listing.",
          "ls has an option that also shows hidden files, and cat reads a file.",
          "Type: ls -la   then: cat .secret.txt")],
