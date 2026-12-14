@@ -85,10 +85,16 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.state.stage_index, 0)
 
     def test_placeholder_command_is_not_progress(self):
-        self.run_cmd(f"unlock {self.state.keys[0]}")       # now Linux level
-        self.run_cmd(f"unlock {self.state.keys[1]}")       # now macOS level (still a placeholder)
-        out = self.run_cmd("plutil -p x.plist")
+        from commands import todo
+        from unittest.mock import patch
+
+        self.run_cmd(f"unlock {self.state.keys[0]}")
+        self.run_cmd(f"unlock {self.state.keys[1]}")
+        # Test the dispatcher's placeholder behavior without depending on unfinished levels.
+        with patch.dict(self.sh.ctx.level.commands, {"sw_vers": todo("test", "sw_vers")}):
+            out = self.run_cmd("sw_vers")
         self.assertIn("TODO", out)
+        self.assertEqual(self.state.stage_index, 0)
         self.assertFalse(self.state.all_stages_done)
 
     def test_stage_resets_on_next_level(self):
