@@ -23,9 +23,18 @@ HINTS = {
         ("Now the key file can be opened.",
          "cat prints what is inside a file.",
          "Type: cat .private/.vault_key   then: unlock <key>")],
-    3: [("Settings of macOS apps live in the Library folder.",
-         "cd moves into folders, and plutil reads plist files properly.",
-         "Type: cd Library/Preferences   then: plutil -p com.secure.app.plist")],
+    3: [("Start by identifying this operating system.",
+         "sw_vers displays the simulated macOS version.",
+         "Type: sw_vers"),
+        ("Spotlight can locate a file by its name.",
+         "Use mdfind -name with the audit plist filename.",
+         "Type: mdfind -name com.secure.audit.plist"),
+        ("The audit file contains the target preference domain and key name.",
+         "plutil -p prints a property list in readable form.",
+         "Type: plutil -p ~/Library/Preferences/com.secure.audit.plist"),
+        ("Read the preference named in the audit record.",
+         "defaults read takes a domain and an optional preference key.",
+         "Type: defaults read com.secure.app SecretKey   then: unlock <key>")],
 }
 
 # Shown after a correct unlock: what the player just learned.
@@ -34,5 +43,6 @@ DEBRIEFS = {
         "and type (show a file). Windows paths use backslashes and ignore upper/lower case."),
     2: ("You used: ls -la (show hidden files and permissions), grep -r (search text in folders),\n"
         "chmod +r (give read permission) and cat (show a file). Linux paths use / and ARE case-sensitive."),
-    3: "You used: cd, ls, and plutil -p (read a plist file properly).",
+    3: ("You used: sw_vers (identify macOS), mdfind (Spotlight filename search), "
+        "plutil (inspect property lists), and defaults read (read preferences)."),
 }
