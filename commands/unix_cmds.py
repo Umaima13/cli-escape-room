@@ -30,14 +30,6 @@ def _vpath(ctx, real):
     return str(PurePosixPath(ctx.level.vhome).joinpath(*rel))
 
 
-def _inside(ctx, path):
-    try:
-        real = path.resolve()
-    except (OSError, RuntimeError):
-        return False
-    return real == ctx.jail or ctx.jail in real.parents
-
-
 def _expand(ctx, arg):
     """Shell-style globbing for the last path part. Returns [(text, real path or None)]."""
     if not any(c in arg for c in "*?["):
@@ -47,7 +39,7 @@ def _expand(ctx, arg):
     folder = ctx.resolve(dirpart or ".")
     if not folder.is_dir():
         return [(arg, None)]
-    names = sorted(c.name for c in folder.iterdir()
+    names = sorted(c.name for c in _children(ctx, folder)
                    if fnmatch.fnmatchcase(c.name, pat)
                    and (pat.startswith(".") or not c.name.startswith(".")))
     if not names:
@@ -56,7 +48,14 @@ def _expand(ctx, arg):
 
 
 def _children(ctx, folder):
-    return sorted((c for c in folder.iterdir() if _inside(ctx, c)), key=lambda p: p.name)
+    children = []
+    for entry in folder.iterdir():
+        if entry.is_symlink() or getattr(entry, "is_junction", lambda: False)():
+            continue
+        target = ctx.resolve(_vpath(ctx, entry))
+        if target == entry and (target.is_file() or target.is_dir()):
+            children.append(target)
+    return sorted(children, key=lambda p: p.name)
 
 
 def _read(path):
@@ -78,7 +77,7 @@ def cmd_cd(ctx, args):
         old = getattr(ctx, "oldpwd", None)
         if old is None or not (old == ctx.jail or ctx.jail in old.parents):
             return "bash: cd: OLDPWD not set" if not _mac(ctx) else "cd: no such file or directory: -"
-        target = old
+        target = ctx.resolve(_vpath(ctx, old))
     else:
         target = ctx.resolve(where)
     if not target.exists():
@@ -111,7 +110,7 @@ def _long_line(ctx, p, shown_name, owner, group):
     st = p.stat()
     t = time.gmtime(st.st_mtime)
     size = 4096 if p.is_dir() else st.st_size
-    links = 2 + sum(1 for c in p.iterdir() if c.is_dir()) if p.is_dir() else 1
+    links = 2 + sum(1 for c in _children(ctx, p) if c.is_dir()) if p.is_dir() else 1
     date = f"{time.strftime('%b', t)} {t.tm_mday:2d} {t.tm_hour:02d}:{t.tm_min:02d}"
     return (f"{_perms(ctx, p)} {links:>2} {owner:<6} {group:<6} {size:>5} {date} {shown_name}")
 
@@ -156,7 +155,7 @@ def cmd_ls(ctx, args):
         """folder_entries: [(shown name, real path)] -> text"""
         if long_fmt:
             total = sum(_blocks(p) for _, p in folder_entries)
-            rows = [_long_line(ctx, p, n, *owner_of(p)) for n, p in folder_entries]
+            rows = [_long_line(ctx, p, n, *(("root", "wheel" if _mac(ctx) else "root") if n == ".." and p == ctx.jail else owner_of(p))) for n, p in folder_entries]
             return "\n".join([f"total {total}"] + rows)
         names = [n for n, _ in folder_entries]
         return "\n".join(names) if "1" in flags else _columns(names)
@@ -183,7 +182,8 @@ def cmd_ls(ctx, args):
         entries = sorted(entries, key=lambda p: p.name.lower() if "a" not in flags else p.name)
         listed = [(e.name, e) for e in entries]
         if "a" in flags:
-            listed = [(".", folder), ("..", folder.parent)] + listed
+            parent = folder if folder == ctx.jail else ctx.resolve(_vpath(ctx, folder.parent))
+            listed = [(".", folder), ("..", parent)] + listed
         if "F" in flags:
             listed = [(n + ("/" if p.is_dir() and n not in (".", "..") else ""), p) for n, p in listed]
         body = render(listed, long_fmt)
