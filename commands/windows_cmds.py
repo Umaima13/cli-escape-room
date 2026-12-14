@@ -46,45 +46,35 @@ def _wild_match(name, pattern):
     return fnmatch.fnmatchcase(name.lower(), pattern.lower())
 
 
-def _inside(ctx, path):
-    try:
-        real = path.resolve()
-    except (OSError, RuntimeError):
-        return False
-    return real == ctx.jail or ctx.jail in real.parents
-
-
 def _fix_case(ctx, text):
-    """Rewrite each part of `text` to the real on-disk spelling (cmd.exe ignores case)."""
+    """Resolve each component before using it to inspect a directory."""
     t = _unquote(text).strip().replace("\\", "/")
     if t.startswith("/") and not t.startswith("//"):
-        t = "C:" + t                                   # \Users\player == C:\Users\player
-    home = PurePosixPath(ctx.level.vhome).parts        # ('C:', 'Users', 'player')
+        t = "C:" + t
+    home = PurePosixPath(ctx.level.vhome).parts
     parts = PurePosixPath(t).parts if t else ()
-    if len(t) > 1 and t[1] == ":":                     # absolute: must start with the home prefix
-        if tuple(p.lower() for p in parts[:len(home)]) != tuple(p.lower() for p in home):
-            return t                                   # not ours: let the guard refuse it
-        base, rest, out = ctx.jail, parts[len(home):], [ctx.level.vhome]
+    if t.startswith("//") or (len(t) > 1 and t[1] == ":" and
+            tuple(p.lower() for p in parts[:len(home)]) != tuple(p.lower() for p in home)):
+        ctx.resolve(t)  # raises AccessDenied for an outside absolute path
+        return t
+    if len(t) > 1 and t[1] == ":":
+        rest, out = parts[len(home):], [ctx.level.vhome]
     else:
-        base, rest, out = ctx.cwd, parts, []
-    cur = base
-    for i, comp in enumerate(rest):
-        if comp in (".", ".."):
-            out.append(comp)
-            cur = cur.parent if comp == ".." else cur
-            continue
-        found = None
-        if cur.is_dir() and not _has_wild(comp):
-            try:
-                found = next((c for c in cur.iterdir() if c.name.lower() == comp.lower()), None)
-            except OSError:
-                found = None
-        if found is None:
-            out.extend(rest[i:])                       # does not exist: keep the rest as typed
-            break
-        out.append(found.name)
-        cur = found
-    return "/".join(out) if out else "."
+        rest, out = parts, []
+    cur = ctx.resolve("/".join(out) or ".")
+    for comp in rest:
+        candidate = "/".join(out + [comp])
+        # Validate before listing even when case correction is needed.
+        target = ctx.resolve(candidate)
+        if comp not in (".", "..") and cur.is_dir():
+            found = next((c.name for c in cur.iterdir()
+                          if c.name.lower() == comp.lower()), None)
+            if found is not None:
+                comp = found
+                target = ctx.resolve("/".join(out + [comp]))
+        out.append(comp)
+        cur = target
+    return "/".join(out) or "."
 
 
 def _split_wild(text):
@@ -110,10 +100,14 @@ def _vpath(ctx, real):
 
 
 def _children(ctx, folder):
+    """Enumerate only guarded, non-link children; avoid recursive link cycles."""
     out = []
     for c in folder.iterdir():
-        if _inside(ctx, c):                            # never show links that lead out of the jail
-            out.append(c)
+        if c.is_symlink() or getattr(c, "is_junction", lambda: False)():
+            continue
+        target = ctx.resolve(_vpath(ctx, c))
+        if target == c and (target.is_dir() or target.is_file()):
+            out.append(target)
     return out
 
 
@@ -188,7 +182,7 @@ def cmd_dir(ctx, args):
                 out.extend([f" Directory of {_vpath(ctx, folder)}", ""])
                 if not pattern:
                     out.append(_line(folder, "."))
-                    out.append(_line(folder.parent, ".."))
+                    out.append(_line(folder if folder == ctx.jail else ctx.resolve(_vpath(ctx, folder.parent)), ".."))
                     dirs += 2
                 out.extend(_line(k) for k in _sorted(kids))
                 out.append(f"{len(files):>16} File(s){size:>15,} bytes")
@@ -252,6 +246,9 @@ def cmd_type(ctx, args):
         return NOT_FOUND_FILE
     chunks = []
     for t in targets:
+        if ctx.is_locked(t):
+            chunks.append("Access is denied.")
+            continue
         text = t.read_text(encoding="utf-8", errors="replace").rstrip("\n")
         chunks.append(f"\n{t.name}\n\n{text}" if len(targets) > 1 else text)
     return "\n".join(chunks)
@@ -351,6 +348,9 @@ def cmd_findstr(ctx, args):
     prefix = recurse or len(files) > 1
     for f in files:
         label = _relative(ctx, f)
+        if ctx.is_locked(f):
+            out.append(f"FINDSTR: Cannot open {label}: Access is denied.")
+            continue
         hit = False
         for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             hay = line.lower() if ignore_case else line
