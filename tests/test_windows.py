@@ -89,7 +89,14 @@ class WindowsLevelTests(unittest.TestCase):
         outside = self.sb.root / "outside"
         outside.mkdir()
         (outside / "secret.txt").write_text("host secret")
-        os.symlink(outside, self.sh.ctx.jail / "evil")
+        try:
+            os.symlink(outside, self.sh.ctx.jail / "evil", target_is_directory=True)
+        except NotImplementedError:
+            self.skipTest("symlinks unavailable")
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                self.skipTest("Windows symlink privilege unavailable")
+            raise
         self.assertIn("Access denied", self.run_cmd("cd evil"))
         self.assertIn("Access denied", self.run_cmd("type evil\\secret.txt"))
         listing = self.run_cmd("dir")
