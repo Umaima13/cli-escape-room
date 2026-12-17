@@ -11,14 +11,24 @@ HINTS = {
     2: [("Some files do not show up in a normal listing.",
          "ls has an option that also shows hidden files, and cat reads a file.",
          "Type: ls -la   then: cat .secret.txt")],
-    3: [("Settings of macOS apps live in the Library folder.",
-         "cd moves into folders, and plutil reads plist files properly.",
-         "Type: cd Library/Preferences   then: plutil -p com.secure.app.plist")],
+    3: [("Start by identifying this operating system.",
+         "sw_vers displays the simulated macOS version.",
+         "Type: sw_vers"),
+        ("Spotlight can locate a file by its name.",
+         "Use mdfind -name with the audit plist filename.",
+         "Type: mdfind -name com.secure.audit.plist"),
+        ("The audit file contains the target preference domain and key name.",
+         "plutil -p prints a property list in readable form.",
+         "Type: plutil -p ~/Library/Preferences/com.secure.audit.plist"),
+        ("Read the preference named in the audit record.",
+         "defaults read takes a domain and an optional preference key.",
+         "Type: defaults read com.secure.app SecretKey   then: unlock <key>")],
 }
 
 # Shown after a correct unlock: what the player just learned.
 DEBRIEFS = {
     1: "You used: dir (list files), type (show a file), cd (change folder).",
     2: "You used: ls -la (show hidden files), cat (show a file), grep (search text).",
-    3: "You used: cd, ls, and plutil -p (read a plist file properly).",
+    3: ("You used: sw_vers (identify macOS), mdfind (Spotlight filename search), "
+        "plutil (inspect property lists), and defaults read (read preferences)."),
 }
