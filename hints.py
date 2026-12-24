@@ -23,9 +23,22 @@ HINTS = {
         ("Now the key file can be opened.",
          "cat prints what is inside a file.",
          "Type: cat .private/.vault_key   then: unlock <key>")],
-    3: [("Settings of macOS apps live in the Library folder.",
-         "cd moves into folders, and plutil reads plist files properly.",
-         "Type: cd Library/Preferences   then: plutil -p com.secure.app.plist")],
+3: [
+    ("Settings of macOS apps live in the Library folder.",
+     "cd moves into folders, and plutil reads plist files properly.",
+     "Type: cd Library/Preferences then: plutil -p com.secure.app.plist"),
+
+    ("Look carefully at the application preferences.",
+     "plutil can display information stored in plist files.",
+     "Type: plutil -p com.secure.app.plist"),
+
+    ("Find the hidden information in the configuration.",
+     "Use ls to inspect available files.",
+     "Type: ls -la"),
+
+    ("You are close to unlocking the final stage.",
+     "Look for the required key in the available files.",
+     "Use the discovered key to unlock the stage.")],
 }
 
 # Shown after a correct unlock: what the player just learned.
