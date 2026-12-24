@@ -6,7 +6,7 @@ Order for every typed line:
 import cmd
 import shlex
 
-from commands import NotImplementedCommand
+from commands import CommandError, NotImplementedCommand
 from hints import DEBRIEFS, HINTS
 from levels.base import Event
 from sandbox import AccessDenied
@@ -67,6 +67,9 @@ class EscapeShell(cmd.Cmd):
         except NotImplementedCommand as e:        # placeholder: no progress
             print(e)
             return
+        except CommandError as e:                 # command failed: show message, no progress
+            print(e)
+            return
         if out:
             print(out)
         self.check_stage(name, tokens[1:], out or "")
@@ -104,6 +107,10 @@ class EscapeShell(cmd.Cmd):
         if s.hints_this_stage >= 3:
             print("No more hints for this stage.")
             return
+        if s.stage_index >= len(HINTS[level.number]):
+          print("No hints available for this stage.")
+          return
+
         text = HINTS[level.number][s.stage_index][s.hints_this_stage]
         s.hints_this_stage += 1
         s.hints_used += 1

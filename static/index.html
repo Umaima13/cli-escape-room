@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI Escape Room: Across Operating Systems</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <main id="auth" class="card auth" hidden>
+    <h1>CLI ESCAPE ROOM</h1>
+    <p class="sub">Across Operating Systems</p>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-login" class="tab active">Login</button>
+      <button type="button" id="tab-register" class="tab">Register</button>
+    </div>
+    <form id="auth-form">
+      <label>Username
+        <input id="username" type="text" minlength="3" maxlength="20" required autocomplete="username">
+      </label>
+      <label>Password
+        <input id="password" type="password" minlength="6" maxlength="128" required autocomplete="current-password">
+      </label>
+      <button id="auth-submit" class="primary" type="submit">Login</button>
+      <p id="auth-msg" class="msg" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="game" hidden>
+    <header class="bar">
+      <div class="brand">CLI ESCAPE ROOM</div>
+      <div class="who"><span id="who"></span> <button id="logout" class="ghost" type="button">Logout</button></div>
+    </header>
+    <div class="layout">
+      <section class="card term-wrap">
+        <div id="term" class="term" aria-live="polite"></div>
+        <div class="inputrow">
+          <span id="prompt" class="prompt"></span>
+          <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command">
+        </div>
+      </section>
+      <aside class="card panel">
+        <div class="stat"><span class="k">Planet</span><span id="p-level" class="v"></span></div>
+        <div class="stat"><span class="k">Stage</span><span id="p-stage" class="v"></span></div>
+        <div class="stat"><span class="k">Time</span><span id="p-time" class="v">00:00</span></div>
+        <div class="stat"><span class="k">Hints used</span><span id="p-hints" class="v">0</span></div>
+        <h2>Mission</h2>
+        <p id="p-mission" class="mission"></p>
+        <div class="btns">
+          <button type="button" data-cmd="hint">Hint</button>
+          <button type="button" data-cmd="status">Status</button>
+          <button type="button" data-cmd="reset">Reset</button>
+          <button type="button" data-cmd="help">Help</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

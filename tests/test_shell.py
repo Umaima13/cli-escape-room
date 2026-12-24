@@ -85,12 +85,33 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.state.stage_index, 0)
 
     def test_placeholder_command_is_not_progress(self):
-        self.run_cmd(f"unlock {self.state.keys[0]}")       # now Linux level
-        self.run_cmd(f"unlock {self.state.keys[1]}")       # now macOS level (still a placeholder)
-        out = self.run_cmd("plutil -p x.plist")
-        self.assertIn("TODO", out)
-        self.assertFalse(self.state.all_stages_done)
+        import io
+        from contextlib import redirect_stdout
 
+        from commands import todo
+        from context import Context
+        from levels.base import LevelConfig, Stage, ran
+        from sandbox import Sandbox
+        from shell import EscapeShell
+        from state import GameState
+
+        fake = LevelConfig(
+            number=1, name="Fake", prompt_fmt="{cwd}$ ", vhome="/home/player", home="home/player",
+            windows=False, error_fmt="bash: {cmd}: command not found",
+            commands={"later": todo("Someone", "later")},
+            stages=[Stage("mission", ran("later"))],
+            build=lambda root, key: (root / "home" / "player").mkdir(parents=True))
+        state = GameState(keys=["KEY{x}"])
+        sb = Sandbox()
+        try:
+            sh = EscapeShell(Context(state), sb, [fake])
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                sh.onecmd("later")
+            self.assertIn("TODO", buf.getvalue())
+            self.assertFalse(state.all_stages_done)
+        finally:
+            sb.cleanup()
     def test_stage_resets_on_next_level(self):
         self.run_cmd("cd logs")
         self.run_cmd(f"unlock {self.state.keys[0]}")

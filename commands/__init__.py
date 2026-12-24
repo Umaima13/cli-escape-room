@@ -7,7 +7,9 @@
 Each commands file exports a COMMANDS dict: {"dir": cmd_dir, ...}
 """
 
-
+class CommandError(Exception):
+    """Raised when a command cannot be executed."""
+    pass
 class NotImplementedCommand(Exception):
     """Raised by placeholders. The shell prints the message and does NOT count it
     as progress (no stage advance)."""
