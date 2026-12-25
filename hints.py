@@ -23,22 +23,18 @@ HINTS = {
         ("Now the key file can be opened.",
          "cat prints what is inside a file.",
          "Type: cat .private/.vault_key   then: unlock <key>")],
-3: [
-    ("Settings of macOS apps live in the Library folder.",
-     "cd moves into folders, and plutil reads plist files properly.",
-     "Type: cd Library/Preferences then: plutil -p com.secure.app.plist"),
-
-    ("Look carefully at the application preferences.",
-     "plutil can display information stored in plist files.",
-     "Type: plutil -p com.secure.app.plist"),
-
-    ("Find the hidden information in the configuration.",
-     "Use ls to inspect available files.",
-     "Type: ls -la"),
-
-    ("You are close to unlocking the final stage.",
-     "Look for the required key in the available files.",
-     "Use the discovered key to unlock the stage.")],
+    3: [("Before you touch any file, find out which system this is.",
+         "sw_vers prints the operating system name and its version.",
+         "Type: sw_vers"),
+        ("The audit file has a name you already know. macOS can search for files by name (Spotlight).",
+         "mdfind is the command line for Spotlight.",
+         "Type: mdfind -name com.secure.audit.plist"),
+        ("The audit file is a plist. Read it to learn which app and which key you need.",
+         "plutil -p prints a plist in a readable form.",
+         "Type: plutil -p /Users/player/Library/Preferences/com.secure.audit.plist"),
+        ("The audit record named an app and a key. Read that app's preferences.",
+         "plutil -p works here too. defaults read <domain> <key> also prints one value.",
+         "Type: plutil -p /Users/player/Library/Preferences/com.secure.app.plist   then: unlock <key>")],
 }
 
 # Shown after a correct unlock: what the player just learned.
